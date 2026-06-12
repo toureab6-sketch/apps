@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0,maximum-scale=1.0">
+<title>T.A.S CostingBTP</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --navy:#1B3A6B;--navy2:#122a52;--teal:#0F6E56;--gold:#B8860B;--orange:#C8560C;
+  --bg:#F4F6FA;--surface:#fff;--border:#E0E4ED;--text:#1a1a2e;--muted:#6b7280;
+  --green:#16a34a;--red:#dc2626;--amber:#d97706;--purple:#7c3aed;
+  --radius:12px;--safe-bottom:env(safe-area-inset-bottom,0px)
+}
+html,body{height:100%;overflow:hidden}
+body{font-family:'Segoe UI',Arial,sans-serif;background:var(--bg);color:var(--text);font-size:14px;display:flex;flex-direction:column}
+
+/* ─── LOCK SCREEN ───────────────────────────────── */
+#lockscreen{
+  position:fixed;inset:0;z-index:9999;
+  background:linear-gradient(160deg,#1B3A6B 0%,#0d2246 60%,#0F6E56 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:32px 24px;
+}
+#lockscreen.hidden{display:none}
+.lock-logo{font-size:26px;font-weight:700;letter-spacing:1px;color:#fff;margin-bottom:4px}
+.lock-logo span{color:var(--gold)}
+.lock-sub{font-size:10px;color:#94b4d8;letter-spacing:2px;text-transform:uppercase;margin-bottom:36px}
+.lock-icon{font-size:40px;margin-bottom:20px;opacity:.9}
+.lock-title{font-size:16px;font-weight:600;color:#fff;margin-bottom:6px}
+.lock-hint{font-size:12px;color:#94b4d8;margin-bottom:28px;text-align:center}
+
+/* PIN dots */
+.pin-dots{display:flex;gap:16px;margin-bottom:32px}
+.pin-dot{width:16px;height:16px;border-radius:50%;border:2px solid rgba(255,255,255,.4);background:transparent;transition:.15s}
+.pin-dot.filled{background:#fff;border-color:#fff}
+.pin-dot.error{background:var(--red);border-color:var(--red)}
+
+/* Keypad */
+.keypad{display:grid;grid-template-columns:repeat(3,72px);gap:12px}
+.kbtn{
+  width:72px;height:72px;border-radius:50%;border:1px solid rgba(255,255,255,.2);
+  background:rgba(255,255,255,.08);color:#fff;font-size:22px;font-weight:500;
+  cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  transition:.1s;user-select:none;-webkit-user-select:none;
+}
+.kbtn:active{background:rgba(255,255,255,.25);transform:scale(.93)}
+.kbtn.del{font-size:18px;background:transparent;border-color:transparent}
+.kbtn.del:active{background:rgba(255,255,255,.1)}
+.kbtn.empty{background:transparent;border:none;pointer-events:none}
+.kbtn .ksub{font-size:8px;letter-spacing:1.5px;color:rgba(255,255,255,.5);margin-top:2px}
+.lock-error{font-size:12px;color:#f87171;margin-top:16px;min-height:18px;text-align:center;font-weight:600}
+.lock-footer{position:absolute;bottom:24px;font-size:10px;color:rgba(255,255,255,.3);text-align:center}
+header{background:var(--navy);color:#fff;display:flex;align-items:center;padding:10px 14px;gap:10px;flex-shrink:0;z-index:50;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.hl{font-size:16px;font-weight:700;letter-spacing:.8px;white-space:nowrap}
+.hl span{color:var(--gold)}
+.hc{font-size:9px;color:#94b4d8;letter-spacing:1.5px;text-transform:uppercase;line-height:1.2}
+#content{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:12px 12px calc(70px + var(--safe-bottom))}
+.panel{display:none}.panel.active{display:block}
+#botnav{position:fixed;bottom:0;left:0;right:0;background:var(--navy);display:flex;padding-bottom:var(--safe-bottom);border-top:1px solid rgba(255,255,255,.1);z-index:100}
+.bni{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:8px 2px;cursor:pointer;color:rgba(255,255,255,.5);transition:.15s;border:none;background:transparent;font-family:inherit;min-height:56px}
+.bni .ico{font-size:18px;margin-bottom:2px}
+.bni .lbl{font-size:9px;font-weight:600;letter-spacing:.3px;text-transform:uppercase}
+.bni.active{color:var(--gold)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px;margin-bottom:12px}
+.card-title{font-size:12px;font-weight:700;color:var(--navy);margin-bottom:12px;display:flex;align-items:center;gap:7px}
+.card-title::before{content:'';width:3px;height:14px;background:var(--gold);border-radius:2px;display:inline-block;flex-shrink:0}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;text-align:center}
+.stat-val{font-size:20px;font-weight:700;color:var(--navy)}
+.stat-lbl{font-size:10px;color:var(--muted);margin-top:2px}
+.search-row{display:flex;gap:8px;margin-bottom:10px}
+.search-row input{flex:1;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--surface);color:var(--text);outline:none}
+.search-row input:focus{border-color:var(--navy)}
+.filter-row{display:flex;gap:8px;margin-bottom:10px;flex-wrap:wrap}
+.filter-row select{flex:1;min-width:120px;padding:9px 10px;border:1px solid var(--border);border-radius:8px;font-size:13px;background:var(--surface);color:var(--text);outline:none}
+.btn-sm{padding:9px 14px;border-radius:8px;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;border:none}
+.btn-p{background:var(--navy);color:#fff}
+.btn-o{background:transparent;color:var(--navy);border:1px solid var(--border)!important}
+.price-item{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:8px}
+.pi-top{display:flex;align-items:flex-start;gap:8px;margin-bottom:8px}
+.pi-badge{display:inline-block;padding:2px 8px;border-radius:99px;font-size:10px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.bc-materiaux{background:#DBEAFE;color:#1e40af}
+.bc-main_oeuvre{background:#D1FAE5;color:#065f46}
+.bc-location{background:#EDE9FE;color:#5b21b6}
+.bc-prix_unitaires{background:#FEE2E2;color:#991b1b}
+.bc-vrd{background:#FEF3C7;color:#92400e}
+.bc-etudes{background:#CCFBF1;color:#134e4a}
+.pi-name{font-size:13px;font-weight:600;color:var(--text);flex:1;line-height:1.3}
+.pi-prices{display:flex;gap:8px;align-items:center}
+.pi-price{text-align:center;flex:1}
+.pi-price .v{font-size:13px;font-weight:700}
+.pi-price .l{font-size:9px;color:var(--muted);text-transform:uppercase}
+.pmin{color:var(--green)}.pmoy{color:var(--navy)}.pmax{color:var(--red)}
+.pi-meta{display:flex;gap:8px;margin-top:6px;padding-top:6px;border-top:1px solid var(--border)}
+.pi-pays{font-size:10px;color:var(--muted)}
+.pi-src{font-size:10px;color:var(--muted);margin-left:auto}
+.ig{margin-bottom:12px}
+.ig label{display:block;font-size:11px;font-weight:700;color:var(--muted);margin-bottom:5px;text-transform:uppercase;letter-spacing:.4px}
+.ig input,.ig select{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:var(--surface);color:var(--text);outline:none}
+.ig input[type=range]{padding:4px 0;accent-color:var(--navy)}
+.ig input:focus,.ig select:focus{border-color:var(--navy)}
+.sctabs{display:flex;gap:6px;margin-bottom:14px}
+.sct{flex:1;padding:8px 4px;border:1px solid var(--border);border-radius:8px;text-align:center;cursor:pointer;font-size:11px;font-weight:600;transition:.15s;color:var(--muted);background:var(--surface)}
+.sct.active.opt{background:#D1FAE5;border-color:#16a34a;color:#065f46}
+.sct.active.ref{background:#DBEAFE;border-color:#1e40af;color:#1e3a8a}
+.sct.active.sec{background:#FEE2E2;border-color:#dc2626;color:#991b1b}
+.rbox{background:var(--bg);border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-top:4px}
+.rrow{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border)}
+.rrow:last-child{border:none}
+.rrow.tot{background:var(--navy);color:#fff}
+.rrow.tot .rv{color:var(--gold);font-size:15px}
+.rrow.sub{background:#F8FAFF}
+.rrow.ttc{background:var(--orange);color:#fff}
+.rrow.ttc .rv{color:#fff;font-size:14px}
+.rl{font-size:12px;font-weight:500}.rv{font-size:13px;font-weight:700}
+.phero{background:var(--navy);color:#fff;border-radius:10px;padding:16px;text-align:center;margin-top:12px}
+.phero .phl{font-size:9px;color:#94b4d8;letter-spacing:1.5px;text-transform:uppercase}
+.phero .phv{font-size:28px;font-weight:700;color:var(--gold);margin:6px 0}
+.phero .phu{font-size:11px;color:#6a8fc0}
+.phero .phs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:10px}
+.phero .phi{background:rgba(255,255,255,.08);border-radius:6px;padding:7px}
+.phi .pil{font-size:9px;color:#94b4d8}.phi .piv{font-size:11px;font-weight:700;color:#fff;margin-top:2px}
+.lot-hdr{background:var(--navy);color:#fff;padding:10px 14px;font-size:12px;font-weight:700;border-radius:8px;margin:10px 0 6px;display:flex;justify-content:space-between;align-items:center}
+.lot-hdr.sub{background:var(--orange)}
+.dpgf-item{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:6px}
+.di-name{font-size:12px;font-weight:600;color:var(--text);margin-bottom:8px}
+.di-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.di-pu{font-size:11px;color:var(--muted);flex:1;min-width:120px}
+.di-pu b{color:var(--navy)}
+.di-inp{width:80px;padding:7px 8px;border:1px solid var(--border);border-radius:6px;font-size:13px;text-align:right;background:#FFFDE7;color:var(--text)}
+.di-mt{font-size:13px;font-weight:700;color:var(--teal);min-width:70px;text-align:right}
+.zrow{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid var(--border)}
+.zrow:last-child{border:none}
+.zbadge{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700}
+.blbl{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.4px;margin-bottom:4px;display:block}
+.binp{width:100%;padding:10px 12px;border:1px solid var(--border);border-radius:8px;font-size:14px;background:#FFFDE7;color:var(--text);outline:none}
+.binp:focus{border-color:var(--navy)}
+.bir{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.bs{margin-bottom:14px}
+.bst{font-size:10px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin-bottom:8px;padding-bottom:6px;border-bottom:1px solid var(--border)}
+.brow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)}
+.brow:last-child{border:none}
+.blbl2{font-size:12px;color:var(--text)}.bsub{font-size:10px;color:var(--muted)}
+.bval{font-size:13px;font-weight:700;color:var(--navy);text-align:right}
+.btot{background:var(--navy);color:#fff;border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+.btot .bval{color:var(--gold);font-size:14px}
+.bmarge{border-radius:8px;padding:10px 14px;display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+.tag-immo{display:inline-block;background:#EDE9FE;color:#5b21b6;font-size:10px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px}
+.banner{border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:11px;line-height:1.6;display:none}
+.banner-warn{background:#FEF3C7;border:1px solid #f59e0b;color:#92400e}
+.banner-info{background:#EDE9FE;border:1px solid #c4b5fd;color:#5b21b6}
+.banner-hdr{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.close-btn{background:none;border:none;font-size:20px;cursor:pointer;line-height:1;padding:0;flex-shrink:0;color:inherit;opacity:.7}
+.nodata{text-align:center;padding:30px 20px;color:var(--muted);font-size:13px}
+.note-box{background:#FEF3C7;border:1px solid #f59e0b;border-radius:8px;padding:10px 12px;font-size:11px;color:#92400e;margin-bottom:10px;line-height:1.5}
+.note-box-info{background:#EDE9FE;border:1px solid #c4b5fd;border-radius:8px;padding:10px 12px;font-size:11px;color:#5b21b6;margin-bottom:10px;line-height:1.5}
+.section-lbl{font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.8px;margin:0 0 8px}
+</style>
+</head>
+<body>
+
+<!-- ══════════ LOCK SCREEN ══════════ -->
+<div id="lockscreen">
+  <div class="lock-logo">T<span>.</span>A<span>.</span>S <span>Costing</span>BTP</div>
+  <div class="lock-sub">Build Engineering</div>
+  <div class="lock-icon">🔐</div>
+  <div class="lock-title">Application verrouillée</div>
+  <div class="lock-hint">Entrez le code d'accès à 4 chiffres</div>
+  <div class="pin-dots">
+    <div class="pin-dot" id="dot0"></div>
+    <div class="pin-dot" id="dot1"></div>
+    <div class="pin-dot" id="dot2"></div>
+    <div class="pin-dot" id="dot3"></div>
+  </div>
+  <div class="keypad">
+    <button class="kbtn" onclick="pinKey('1')">1<span class="ksub"></span></button>
+    <button class="kbtn" onclick="pinKey('2')">2<span class="ksub">ABC</span></button>
+    <button class="kbtn" onclick="pinKey('3')">3<span class="ksub">DEF</span></button>
+    <button class="kbtn" onclick="pinKey('4')">4<span class="ksub">GHI</span></button>
+    <button class="kbtn" onclick="pinKey('5')">5<span class="ksub">JKL</span></button>
+    <button class="kbtn" onclick="pinKey('6')">6<span class="ksub">MNO</span></button>
+    <button class="kbtn" onclick="pinKey('7')">7<span class="ksub">PQRS</span></button>
+    <button class="kbtn" onclick="pinKey('8')">8<span class="ksub">TUV</span></button>
+    <button class="kbtn" onclick="pinKey('9')">9<span class="ksub">WXYZ</span></button>
+    <button class="kbtn empty"></button>
+    <button class="kbtn" onclick="pinKey('0')">0</button>
+    <button class="kbtn del" onclick="pinDel()">⌫</button>
+  </div>
+  <div class="lock-error" id="lock-error"></div>
+  <div class="lock-footer">T.A.S CostingBTP · Touré Aboubakar Sidick, Ing. État</div>
+</div>
+
+<header>
+  <div>
+    <div class="hl">T<span>.</span>A<span>.</span>S <span>Costing</span>BTP</div>
+    <div class="hc">Build Engineering · Touré Aboubakar Sidick</div>
+  </div>
+</header>
+
+<div id="content">
+
+<!-- BIBLIO -->
+<div id="p-biblio" class="panel active">
+  <div class="stats">
+    <div class="stat"><div class="stat-val" id="st-tot">100+</div><div class="stat-lbl">Postes de prix</div></div>
+    <div class="stat"><div class="stat-val">10</div><div class="stat-lbl">Pays couverts</div></div>
+    <div class="stat"><div class="stat-val">6</div><div class="stat-lbl">Catégories</div></div>
+    <div class="stat"><div class="stat-val">2024-26</div><div class="stat-lbl">Millésime</div></div>
+  </div>
+  <div class="card">
+    <div class="search-row">
+      <input type="search" id="fs" placeholder="🔍 Rechercher..." oninput="renderT()" autocomplete="off">
+      <button class="btn-sm btn-o" onclick="resetF()">✕ Réinit.</button>
+    </div>
+    <div class="filter-row">
+      <select id="fp" onchange="renderT()">
+        <option value="">🌍 Tous les pays</option>
+        <option>Côte d'Ivoire</option><option>Sénégal</option><option>Mali</option>
+        <option>Burkina Faso</option><option>Guinée</option><option>Togo</option>
+        <option>Bénin</option><option>Niger</option><option>Cameroun</option><option>Gabon</option>
+      </select>
+      <select id="fc" onchange="renderT()">
+        <option value="">Toutes catégories</option>
+        <option value="materiaux">Matériaux</option>
+        <option value="main_oeuvre">Main d'œuvre</option>
+        <option value="location">Location engins</option>
+        <option value="prix_unitaires">Prix unitaires</option>
+        <option value="vrd">VRD</option>
+        <option value="etudes">Études</option>
+      </select>
+    </div>
+    <div id="tc" style="font-size:11px;color:var(--muted);margin-bottom:10px"></div>
+    <div id="price-list"></div>
+  </div>
+</div>
+
+<!-- BUDGET APS -->
+<div id="p-budget" class="panel">
+  <div class="card">
+    <div class="card-title">Estimateur Budget — Phase APS</div>
+    <div class="section-lbl">Scénario de calcul</div>
+    <div class="sctabs">
+      <div class="sct opt active" onclick="setSc('opt',this)">Optimiste</div>
+      <div class="sct ref" onclick="setSc('ref',this)">Référence</div>
+      <div class="sct sec" onclick="setSc('sec',this)">Sécuritaire</div>
+    </div>
+    <div class="ig">
+      <label>Surface plancher (m²)</label>
+      <input type="range" min="50" max="2000" step="10" value="200" id="bs" oninput="updB()">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted)"><span>50 m²</span><strong id="bsv" style="color:var(--navy)">200 m²</strong><span>2 000 m²</span></div>
+    </div>
+    <div class="bir">
+      <div class="ig" style="margin-bottom:0">
+        <label>Niveaux</label>
+        <select id="bn" onchange="updB()"><option value="1">R+0</option><option value="2">R+1</option><option value="3">R+2</option><option value="4">R+3+</option></select>
+      </div>
+      <div class="ig" style="margin-bottom:0">
+        <label>Finitions</label>
+        <select id="bf" onchange="updB()"><option value="eco">Économiques</option><option value="std" selected>Standard</option><option value="haut">Haut standing</option></select>
+      </div>
+    </div>
+    <div class="ig">
+      <label>Zone géographique</label>
+      <select id="bz" onchange="updB()">
+        <option value="1.00">Grand Abidjan (×1,00)</option>
+        <option value="1.08">Intérieur proche (×1,08)</option>
+        <option value="1.15">Intérieur CI (×1,15)</option>
+        <option value="1.25">Zone éloignée (×1,25)</option>
+        <option value="1.40">Zone enclavée (×1,40)</option>
+      </select>
+    </div>
+    <div class="ig">
+      <label>Provision aléas</label>
+      <select id="ba" onchange="updB()">
+        <option value="0.05">5% — Risques faibles</option>
+        <option value="0.08" selected>8% — Standard</option>
+        <option value="0.12">12% — Risques élevés</option>
+      </select>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Résultats estimatifs</div>
+    <div class="rbox">
+      <div class="rrow sub"><div class="rl">Gros œuvre (GO)</div><div class="rv" id="rgo">—</div></div>
+      <div class="rrow sub"><div class="rl">Corps d'état secondaires</div><div class="rv" id="rces">—</div></div>
+      <div class="rrow"><div class="rl">Installation chantier (~5%)</div><div class="rv" id="ric">—</div></div>
+      <div class="rrow"><div class="rl">VRD &amp; extérieurs (~8%)</div><div class="rv" id="rvrd">—</div></div>
+      <div class="rrow tot"><div class="rl">TRAVAUX HT</div><div class="rv" id="rtrav">—</div></div>
+      <div class="rrow"><div class="rl">Études &amp; honoraires (~10%)</div><div class="rv" id="retud">—</div></div>
+      <div class="rrow"><div class="rl" id="ralab">Provision aléas</div><div class="rv" id="ralav">—</div></div>
+      <div class="rrow sub"><div class="rl">ENVELOPPE HT</div><div class="rv" id="renv">—</div></div>
+      <div class="rrow"><div class="rl">TVA 18%</div><div class="rv" id="rtva">—</div></div>
+      <div class="rrow ttc"><div class="rl">ENVELOPPE TTC</div><div class="rv" id="rttc">—</div></div>
+    </div>
+    <div class="phero" style="margin-top:12px">
+      <div class="phl">Ratio au m²</div>
+      <div class="phv" id="rm2">—</div>
+      <div class="phu">Surface plancher · TTC toutes charges</div>
+    </div>
+  </div>
+</div>
+
+<!-- DPGF -->
+<div id="p-dpgf" class="panel">
+  <div class="card">
+    <div class="card-title">DPGF — Décomposition Prix Global Forfaitaire</div>
+    <div class="note-box">⭐ Saisir les quantités dans les champs jaunes. Prix unitaires moyens pré-remplis.</div>
+    <div style="display:flex;gap:8px;margin-bottom:12px">
+      <button class="btn-sm btn-p" onclick="calcD()">Calculer les montants</button>
+      <button class="btn-sm btn-o" onclick="resetD()">Réinitialiser</button>
+    </div>
+    <div id="dc"></div>
+    <div class="lot-hdr sub" style="margin-top:12px"><span>TOTAL GÉNÉRAL HT</span><span id="dgt">0 FCFA</span></div>
+  </div>
+</div>
+
+<!-- COEFFICIENTS -->
+<div id="p-coeffs" class="panel">
+  <div class="card"><div class="card-title">Coefficients de zone — CI</div><div id="zt"></div></div>
+  <div class="card"><div class="card-title">Ratios au m² par type d'ouvrage</div><div id="rt"></div></div>
+  <div class="card"><div class="card-title">Inflation des matériaux</div><div id="it"></div></div>
+  <div class="card"><div class="card-title">Décomposition standard coût projet</div><div id="dt"></div></div>
+</div>
+
+<!-- BILAN PROMOTEUR -->
+<div id="p-bilan" class="panel">
+  <div class="note-box-info"><strong>Module Bilan Promoteur</strong><span class="tag-immo">IMMOBILIER</span><br>Réservé aux opérations de promotion immobilière.</div>
+  <div class="card">
+    <div class="ig"><label>Nom de l'opération</label><input class="binp" id="prj" type="text" placeholder="Ex : Résidence Les Palmiers" oninput="calcB()"></div>
+    <div class="ig"><label>Maître d'ouvrage</label><input class="binp" id="prcl" type="text" placeholder="Nom du client" oninput="calcB()"></div>
+  </div>
+  <div class="card">
+    <div class="card-title">Paramètres de l'opération</div>
+    <div class="bs"><div class="bst">Programme</div>
+      <div class="bir">
+        <div><span class="blbl">Nb unités</span><input class="binp" type="number" id="pun" value="10" min="1" oninput="calcB()"></div>
+        <div><span class="blbl">Surface hab. totale (m²)</span><input class="binp" type="number" id="psh" value="800" min="1" oninput="calcB()"></div>
+      </div>
+      <div class="bir">
+        <div><span class="blbl">Durée chantier (mois)</span><input class="binp" type="number" id="pdur" value="18" min="1" oninput="calcB()"></div>
+        <div><span class="blbl">Type</span><select class="binp" id="ptyp" onchange="calcB()"><option value="resid">Résidentiel</option><option value="bureau">Bureaux/Commerce</option><option value="mixte">Mixte</option></select></div>
+      </div>
+    </div>
+    <div class="bs"><div class="bst">Charges foncières</div>
+      <div class="bir">
+        <div><span class="blbl">Prix terrain (FCFA)</span><input class="binp" type="number" id="pter" value="25000000" oninput="calcB()"></div>
+        <div><span class="blbl">Frais notaire + mutation (%)</span><input class="binp" type="number" id="pnot" value="8" step="0.5" oninput="calcB()"></div>
+      </div>
+      <span class="blbl">Viabilisation terrain (FCFA)</span><input class="binp" type="number" id="pvib" value="5000000" oninput="calcB()" style="width:100%;margin-bottom:10px">
+    </div>
+    <div class="bs">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px">
+        <div class="bst" style="margin:0;border:none">Coût de construction</div>
+        <button onclick="importAPS()" class="btn-sm btn-p" style="font-size:10px;padding:6px 10px">⚡ Importer APS</button>
+      </div>
+      <div class="banner banner-warn" id="bwarn"><div class="banner-hdr"><div><strong>⚠ Valeurs depuis Budget APS</strong> — Estimation indicative (±20-30%).<br><span id="bwdet" style="color:#b45309"></span></div><button class="close-btn" onclick="document.getElementById('bwarn').style.display='none'">×</button></div></div>
+      <div class="banner banner-info" id="bsnote"><div class="banner-hdr"><span>Surface plancher APS : <span id="bsv2">—</span> m² → Surface habitable = 80-90% de la surface plancher.</span><button class="close-btn" onclick="document.getElementById('bsnote').style.display='none'">×</button></div></div>
+      <div class="bir">
+        <div><span class="blbl">Coût construction HT (FCFA)</span><input class="binp" type="number" id="pcht" value="120000000" oninput="calcB()"></div>
+        <div><span class="blbl">TVA construction (%)</span><input class="binp" type="number" id="ptvc" value="18" step="1" oninput="calcB()"></div>
+      </div>
+      <div class="bir">
+        <div><span class="blbl">Assurance DO (%)</span><input class="binp" type="number" id="pdo" value="1.5" step="0.1" oninput="calcB()"></div>
+        <div><span class="blbl">GFA (%)</span><input class="binp" type="number" id="pgfa" value="1.0" step="0.1" oninput="calcB()"></div>
+      </div>
+    </div>
+    <div class="bs"><div class="bst">Charges annexes &amp; études</div>
+      <div class="bir">
+        <div><span class="blbl">Honoraires archi+BET (%)</span><input class="binp" type="number" id="phon" value="8" step="0.5" oninput="calcB()"></div>
+        <div><span class="blbl">Contrôle technique (%)</span><input class="binp" type="number" id="pct" value="1.5" step="0.1" oninput="calcB()"></div>
+      </div>
+      <div class="bir">
+        <div><span class="blbl">Permis + taxes admin (%)</span><input class="binp" type="number" id="pprm" value="2" step="0.5" oninput="calcB()"></div>
+        <div><span class="blbl">Branchements SODECI/CIE</span><input class="binp" type="number" id="pbr" value="3000000" oninput="calcB()"></div>
+      </div>
+    </div>
+    <div class="bs"><div class="bst">Frais financiers</div>
+      <div class="bir">
+        <div><span class="blbl">Taux crédit (%/an)</span><input class="binp" type="number" id="ptx" value="10" step="0.5" oninput="calcB()"></div>
+        <div><span class="blbl">Part financée (%)</span><input class="binp" type="number" id="pfp" value="60" step="5" oninput="calcB()"></div>
+      </div>
+    </div>
+    <div class="bs"><div class="bst">Commercialisation &amp; marge</div>
+      <div class="bir">
+        <div><span class="blbl">Commission agence (%)</span><input class="binp" type="number" id="pcom" value="5" step="0.5" oninput="calcB()"></div>
+        <div><span class="blbl">Marketing (FCFA)</span><input class="binp" type="number" id="pmkt" value="3000000" oninput="calcB()"></div>
+      </div>
+      <span class="blbl">Marge promoteur cible (%)</span>
+      <input type="range" min="5" max="25" step="1" value="12" id="pmrg" oninput="calcB()" style="width:100%;accent-color:var(--purple);margin-top:6px">
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)"><span>5%</span><strong id="pmrgv" style="color:var(--purple)">12%</strong><span>25%</span></div>
+    </div>
+  </div>
+  <div class="card">
+    <div class="card-title">Bilan prévisionnel</div>
+    <div class="bs"><div class="bst">Charges</div>
+      <div class="brow"><div><div class="blbl2">Charges foncières</div><div class="bsub">Terrain + notaire + viabilisation</div></div><div class="bval" id="brfonc">—</div></div>
+      <div class="brow"><div><div class="blbl2">Construction TTC</div><div class="bsub">Travaux HT + TVA + DO + GFA</div></div><div class="bval" id="brcon">—</div></div>
+      <div class="brow"><div><div class="blbl2">Études &amp; charges annexes</div><div class="bsub">Honoraires + CT + permis + branchements</div></div><div class="bval" id="brann">—</div></div>
+      <div class="brow"><div><div class="blbl2">Frais financiers</div><div class="bsub">Crédit promoteur</div></div><div class="bval" id="brfin">—</div></div>
+      <div class="brow"><div><div class="blbl2">Commercialisation</div><div class="bsub">Commission + marketing</div></div><div class="bval" id="brcom">—</div></div>
+      <div class="btot"><div style="color:#94b4d8;font-size:12px">TOTAL CHARGES</div><div class="bval" id="brtot">—</div></div>
+    </div>
+    <div class="bs" style="margin-top:14px"><div class="bst">Rentabilité</div>
+      <div class="brow"><div><div class="blbl2">Chiffre d'affaires minimum HT</div></div><div class="bval" id="brca">—</div></div>
+      <div class="brow"><div><div class="blbl2">Marge promoteur (FCFA)</div></div><div class="bval" id="brma">—</div></div>
+      <div class="brow"><div><div class="blbl2">Marge en % du CA</div></div><div class="bval" id="brmp">—</div></div>
+      <div class="brow"><div><div class="blbl2">Ratio charges / CA</div></div><div class="bval" id="brratio">—</div></div>
+      <div class="bmarge" id="brverd" style="margin-top:8px"><span style="font-size:12px;font-weight:600" id="brvtxt">—</span><span style="font-size:16px" id="brvico">—</span></div>
+    </div>
+    <div class="phero">
+      <div class="phl">Prix de vente minimum au m² habitable</div>
+      <div class="phv" id="brpm2">—</div>
+      <div class="phu">FCFA / m² hab. · Marge cible incluse</div>
+      <div class="phs">
+        <div class="phi"><div class="pil">Par unité (moy.)</div><div class="piv" id="brpu">—</div></div>
+        <div class="phi"><div class="pil">CA total min.</div><div class="piv" id="brca2" style="color:var(--gold)">—</div></div>
+        <div class="phi"><div class="pil">Marge nette</div><div class="piv" id="brma2" style="color:#4ade80">—</div></div>
+      </div>
+    </div>
+    <p style="font-size:10px;color:var(--muted);margin-top:10px;line-height:1.6">⚠ Bilan prévisionnel indicatif. À valider avec banquier et notaire.<br>Source : T.A.S CostingBTP · Touré Aboubakar Sidick, Ing. État</p>
+  </div>
+</div>
+
+</div>
+
+<nav id="botnav">
+  <button class="bni active" onclick="show('biblio',this)"><div class="ico">📚</div><div class="lbl">Bibliothèque</div></button>
+  <button class="bni" onclick="show('budget',this)"><div class="ico">⚡</div><div class="lbl">Budget APS</div></button>
+  <button class="bni" onclick="show('dpgf',this)"><div class="ico">📋</div><div class="lbl">DPGF</div></button>
+  <button class="bni" onclick="show('coeffs',this)"><div class="ico">📊</div><div class="lbl">Coefficients</div></button>
+  <button class="bni" onclick="show('bilan',this)"><div class="ico">🏗</div><div class="lbl">Bilan</div></button>
+</nav>
+
+<script>
+/* ── PIN LOCK ── */
+const PIN_CORRECT = '1419'; // ← MODIFIEZ ICI VOTRE CODE
+let pinEntry = '';
+let pinAttempts = 0;
+let pinLocked = false;
+
+function pinKey(digit) {
+  if (pinLocked) return;
+  if (pinEntry.length >= 4) return;
+  pinEntry += digit;
+  updateDots();
+  if (pinEntry.length === 4) {
+    setTimeout(checkPin, 150);
+  }
+}
+
+function pinDel() {
+  if (pinLocked) return;
+  pinEntry = pinEntry.slice(0, -1);
+  updateDots();
+  document.getElementById('lock-error').textContent = '';
+}
+
+function updateDots() {
+  for (let i = 0; i < 4; i++) {
+    const dot = document.getElementById('dot' + i);
+    dot.classList.toggle('filled', i < pinEntry.length);
+    dot.classList.remove('error');
+  }
+}
+
+function checkPin() {
+  if (pinEntry === PIN_CORRECT) {
+    // Succès
+    document.querySelectorAll('.pin-dot').forEach(d => {
+      d.style.background = '#4ade80';
+      d.style.borderColor = '#4ade80';
+    });
+    setTimeout(() => {
+      document.getElementById('lockscreen').classList.add('hidden');
+      renderT(); updB(); buildC();
+    }, 400);
+  } else {
+    // Erreur
+    pinAttempts++;
+    document.querySelectorAll('.pin-dot').forEach(d => d.classList.add('error'));
+    const errEl = document.getElementById('lock-error');
+    if (pinAttempts >= 5) {
+      pinLocked = true;
+      errEl.textContent = '🚫 Trop de tentatives. Réessayez dans 30 secondes.';
+      setTimeout(() => {
+        pinLocked = false;
+        pinAttempts = 0;
+        errEl.textContent = '';
+        pinEntry = '';
+        updateDots();
+      }, 30000);
+    } else {
+      errEl.textContent = '❌ Code incorrect (' + (5 - pinAttempts) + ' essai(s) restant)';
+    }
+    setTimeout(() => {
+      pinEntry = '';
+      updateDots();
+    }, 600);
+  }
+}
+
+/* ── DATABASE ── */
+const DB=[{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Ciment (sac 50kg)","unite":"sac","min":4200,"moy":4500,"max":5000,"source":"Marché Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Ciment CPA 55 haute résistance (sac 50kg)","unite":"sac","min":4800,"moy":5200,"max":5800,"source":"Distributeurs CI 2025"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Sable de rivière lavé (m³)","unite":"m³","min":8000,"moy":10000,"max":14000,"source":"Carrières Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Sable concassé 0/4 (m³)","unite":"m³","min":12000,"moy":15000,"max":20000,"source":"Carrières CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Gravier 5/15 (m³)","unite":"m³","min":20000,"moy":24000,"max":30000,"source":"Carrières Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Gravier 15/25 (m³)","unite":"m³","min":18000,"moy":22000,"max":28000,"source":"Carrières Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Tout-venant (m³)","unite":"m³","min":5000,"moy":7000,"max":10000,"source":"Carrières CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Latérite (m³)","unite":"m³","min":3000,"moy":5000,"max":8000,"source":"Carrières CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Acier HA Ø6 (barre 12m)","unite":"barre","min":1800,"moy":2200,"max":2800,"source":"Quincailleries Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Acier HA Ø8 (barre 12m)","unite":"barre","min":3500,"moy":4200,"max":5000,"source":"Quincailleries Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Acier HA Ø10 (barre 12m)","unite":"barre","min":5500,"moy":6500,"max":7500,"source":"Quincailleries Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Acier HA Ø12 (barre 12m)","unite":"barre","min":7500,"moy":8500,"max":10000,"source":"Quincailleries Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Acier HA Ø14 (barre 12m)","unite":"barre","min":10000,"moy":12000,"max":14000,"source":"Quincailleries Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Acier HA Ø16 (barre 12m)","unite":"barre","min":13000,"moy":15000,"max":17000,"source":"Quincailleries Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Acier HA Ø20 (barre 12m)","unite":"barre","min":20000,"moy":24000,"max":28000,"source":"Quincailleries Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Agglos creux 10×20×40","unite":"u","min":250,"moy":320,"max":400,"source":"Fabricants Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Agglos creux 15×20×40","unite":"u","min":350,"moy":450,"max":550,"source":"Fabricants Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Agglos creux 20×20×40","unite":"u","min":450,"moy":550,"max":700,"source":"Fabricants Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Tôle bac acier nervuré 0.5mm (m²)","unite":"m²","min":5000,"moy":6500,"max":8500,"source":"Distributeurs CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Tôle ondulée galvanisée 0.5mm (m²)","unite":"m²","min":4000,"moy":5500,"max":7000,"source":"Distributeurs CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Bois traité charpente iroko (m³)","unite":"m³","min":350000,"moy":450000,"max":600000,"source":"Scieries CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Carrelage grès cérame 40×40 (m²)","unite":"m²","min":4000,"moy":6500,"max":12000,"source":"Showrooms Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Carrelage grès cérame 60×60 (m²)","unite":"m²","min":8000,"moy":14000,"max":25000,"source":"Showrooms Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Peinture vinylique intérieure (seau 20L)","unite":"seau","min":18000,"moy":25000,"max":45000,"source":"Distributeurs CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Peinture acrylique extérieure (seau 20L)","unite":"seau","min":25000,"moy":35000,"max":55000,"source":"Distributeurs CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Porte intérieure bois isoplane (u)","unite":"u","min":35000,"moy":55000,"max":85000,"source":"Menuiseries Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Porte extérieure bois massif (u)","unite":"u","min":80000,"moy":120000,"max":200000,"source":"Menuiseries Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Fenêtre aluminium coulissante (m²)","unite":"m²","min":45000,"moy":65000,"max":95000,"source":"Alu. Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"WC suspendu complet","unite":"u","min":45000,"moy":80000,"max":150000,"source":"Sanitaire Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Lavabo colonne (u)","unite":"u","min":25000,"moy":45000,"max":85000,"source":"Sanitaire Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Tableau électrique 12 disj. (u)","unite":"u","min":35000,"moy":55000,"max":85000,"source":"Élec. Abidjan"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Hourdis béton 16cm","unite":"u","min":600,"moy":800,"max":1100,"source":"Fabricants CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Contreplaké coffrage 15mm (m²)","unite":"m²","min":4500,"moy":6000,"max":8000,"source":"Quincailleries CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Colle carrelage (sac 25kg)","unite":"sac","min":4500,"moy":6000,"max":8000,"source":"Distributeurs CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Enduit de façade (sac 25kg)","unite":"sac","min":4000,"moy":5500,"max":7000,"source":"Distributeurs CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Acier HA Ø6 (kg)","unite":"kg","min":550,"moy":620,"max":700,"source":"Ferronneries Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Acier HA Ø10 (kg)","unite":"kg","min":500,"moy":570,"max":650,"source":"Ferronneries Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Acier HA Ø12 (kg)","unite":"kg","min":490,"moy":560,"max":640,"source":"Ferronneries Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Panneau solaire 300Wc (u)","unite":"u","min":120000,"moy":180000,"max":280000,"source":"Energie solaire CI"},{"pays":"Côte d'Ivoire","cat":"materiaux","designation":"Châteaux d'eau polyéthylène 1000L","unite":"u","min":120000,"moy":180000,"max":280000,"source":"Equipement CI"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Manœuvre ordinaire","unite":"j","min":3000,"moy":4000,"max":5000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Manœuvre spécialisé","unite":"j","min":4000,"moy":5500,"max":7000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Maçon qualifié","unite":"j","min":6000,"moy":8000,"max":12000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Ferrailleur qualifié","unite":"j","min":6000,"moy":8000,"max":12000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Coffreur qualifié","unite":"j","min":6000,"moy":8500,"max":12000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Carreleur qualifié","unite":"j","min":6000,"moy":8000,"max":12000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Peintre qualifié","unite":"j","min":5000,"moy":7000,"max":10000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Plombier qualifié","unite":"j","min":7000,"moy":10000,"max":15000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Électricien qualifié","unite":"j","min":7000,"moy":10000,"max":15000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Chef d'équipe","unite":"j","min":8000,"moy":12000,"max":18000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Conducteur de travaux","unite":"mois","min":250000,"moy":400000,"max":600000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Métreur / Économiste","unite":"mois","min":200000,"moy":350000,"max":500000,"source":"BTP Abidjan 2025"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Ingénieur génie civil","unite":"mois","min":500000,"moy":800000,"max":1200000,"source":"Ordre Ingénieurs CI"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Architecte","unite":"mois","min":400000,"moy":700000,"max":1000000,"source":"Ordre Architectes CI"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Topographe","unite":"j","min":50000,"moy":80000,"max":120000,"source":"Géomètres CI"},{"pays":"Côte d'Ivoire","cat":"main_oeuvre","designation":"Chef de chantier","unite":"mois","min":350000,"moy":600000,"max":1000000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"location","designation":"Bétonniére 350L","unite":"j","min":15000,"moy":20000,"max":30000,"source":"Location Abidjan"},{"pays":"Côte d'Ivoire","cat":"location","designation":"Vibreur béton aiguille","unite":"j","min":8000,"moy":12000,"max":18000,"source":"Location Abidjan"},{"pays":"Côte d'Ivoire","cat":"location","designation":"Grue mobile 25T","unite":"j","min":400000,"moy":600000,"max":900000,"source":"Location Abidjan"},{"pays":"Côte d'Ivoire","cat":"location","designation":"Échafaudage tubulaire (100m²)","unite":"mois","min":50000,"moy":80000,"max":120000,"source":"Location Abidjan"},{"pays":"Côte d'Ivoire","cat":"location","designation":"Camion benne 10T","unite":"voyage","min":25000,"moy":35000,"max":50000,"source":"Transport CI"},{"pays":"Côte d'Ivoire","cat":"location","designation":"Camion toupie béton","unite":"voyage","min":80000,"moy":120000,"max":180000,"source":"Béton CI"},{"pays":"Côte d'Ivoire","cat":"location","designation":"Pelle mécanique 20T","unite":"j","min":150000,"moy":200000,"max":300000,"source":"Location CI"},{"pays":"Côte d'Ivoire","cat":"location","designation":"Bulldozer D6","unite":"j","min":250000,"moy":350000,"max":500000,"source":"Location CI"},{"pays":"Côte d'Ivoire","cat":"location","designation":"Compacteur à rouleaux","unite":"j","min":100000,"moy":150000,"max":220000,"source":"Location CI"},{"pays":"Côte d'Ivoire","cat":"location","designation":"Groupe électrogène 20KVA","unite":"j","min":25000,"moy":35000,"max":50000,"source":"Location CI"},{"pays":"Côte d'Ivoire","cat":"location","designation":"Mini-pelle 1.5T","unite":"j","min":120000,"moy":200000,"max":330000,"source":"Engins CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Béton de propreté e=5cm (fourni posé)","unite":"m³","min":55000,"moy":70000,"max":90000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Béton armé fondations (fourni posé)","unite":"m³","min":85000,"moy":105000,"max":130000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Béton armé poteaux (fourni posé)","unite":"m³","min":110000,"moy":135000,"max":165000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Béton armé poutres (fourni posé)","unite":"m³","min":100000,"moy":125000,"max":155000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Béton armé dalle pleine (fourni posé)","unite":"m³","min":90000,"moy":115000,"max":140000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Maçonnerie agglos 15 (fourni posé)","unite":"m²","min":6500,"moy":8500,"max":11000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Maçonnerie agglos 20 (fourni posé)","unite":"m²","min":8000,"moy":10500,"max":13000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Plancher corps creux 16+5 (fourni posé)","unite":"m²","min":25000,"moy":35000,"max":45000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Plancher corps creux 20+5 (fourni posé)","unite":"m²","min":30000,"moy":40000,"max":55000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Enduit ciment intérieur e=1.5cm","unite":"m²","min":2500,"moy":3500,"max":5000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Enduit ciment extérieur e=2cm","unite":"m²","min":3000,"moy":4500,"max":6000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Carrelage grès cérame 40×40 (fourni posé)","unite":"m²","min":8000,"moy":12000,"max":20000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Carrelage grès cérame 60×60 (fourni posé)","unite":"m²","min":13000,"moy":20000,"max":32000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Peinture vinylique 2 couches","unite":"m²","min":1500,"moy":2500,"max":4000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Étanchéité multicouche terrasse","unite":"m²","min":8000,"moy":12000,"max":18000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Couverture tôle bac acier (fourni posé)","unite":"m²","min":6000,"moy":9000,"max":14000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Fouille en rigole (manuelle)","unite":"m³","min":3000,"moy":5000,"max":8000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Remblai compacté","unite":"m³","min":4000,"moy":6000,"max":9000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Installation WC à poser complet","unite":"u","min":80000,"moy":130000,"max":210000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Installation douche complète","unite":"u","min":120000,"moy":200000,"max":340000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Tableau électrique résidentiel complet","unite":"u","min":120000,"moy":200000,"max":340000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Point lumineux encastré complet","unite":"u","min":18000,"moy":28000,"max":45000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Fosse septique 3m³ béton armé","unite":"u","min":350000,"moy":550000,"max":900000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Cloture parpaing enduit H2m","unite":"ml","min":45000,"moy":70000,"max":110000,"source":"BTP CI 2025"},{"pays":"Côte d'Ivoire","cat":"prix_unitaires","designation":"Portail métallique 2 vantaux 4m","unite":"u","min":350000,"moy":550000,"max":900000,"source":"BTP CI"},{"pays":"Côte d'Ivoire","cat":"vrd","designation":"Terrassement mécanique (m³)","unite":"m³","min":2000,"moy":3500,"max":6000,"source":"VRD Abidjan"},{"pays":"Côte d'Ivoire","cat":"vrd","designation":"Clôture parpaing h=2m (ml)","unite":"ml","min":25000,"moy":40000,"max":60000,"source":"VRD CI"},{"pays":"Côte d'Ivoire","cat":"vrd","designation":"Voie béton stabilisé e=15cm (m²)","unite":"m²","min":8000,"moy":12000,"max":18000,"source":"VRD CI"},{"pays":"Côte d'Ivoire","cat":"vrd","designation":"Caniveau béton 40×40 (ml)","unite":"ml","min":15000,"moy":22000,"max":35000,"source":"VRD CI"},{"pays":"Côte d'Ivoire","cat":"vrd","designation":"Fosse septique 3m³ (u)","unite":"u","min":150000,"moy":250000,"max":400000,"source":"VRD CI"},{"pays":"Côte d'Ivoire","cat":"vrd","designation":"Puits perdu (u)","unite":"u","min":80000,"moy":130000,"max":200000,"source":"VRD CI"},{"pays":"Côte d'Ivoire","cat":"vrd","designation":"Regard béton 60×60 (u)","unite":"u","min":25000,"moy":40000,"max":60000,"source":"VRD CI"},{"pays":"Côte d'Ivoire","cat":"vrd","designation":"Bordure T2 béton (ml)","unite":"ml","min":3500,"moy":6000,"max":10000,"source":"VRD CI 2025"},{"pays":"Côte d'Ivoire","cat":"vrd","designation":"Pavé autobloquant béton 6cm (m²)","unite":"m²","min":10000,"moy":15000,"max":22000,"source":"BTP CI"},{"pays":"Sénégal","cat":"materiaux","designation":"Ciment CEM II 42.5 (sac 50kg)","unite":"sac","min":4000,"moy":4500,"max":5200,"source":"Marché Dakar 2025"},{"pays":"Sénégal","cat":"materiaux","designation":"Acier HA Ø8 (barre 12m)","unite":"barre","min":3200,"moy":3900,"max":4800,"source":"Quincailleries Dakar"},{"pays":"Sénégal","cat":"materiaux","designation":"Acier HA Ø10 (barre 12m)","unite":"barre","min":5000,"moy":6200,"max":7500,"source":"Quincailleries Dakar"},{"pays":"Sénégal","cat":"materiaux","designation":"Acier HA Ø12 (barre 12m)","unite":"barre","min":7000,"moy":8500,"max":10500,"source":"Quincailleries Dakar"},{"pays":"Sénégal","cat":"main_oeuvre","designation":"Manœuvre ordinaire","unite":"j","min":2500,"moy":3500,"max":4500,"source":"BTP Dakar 2025"},{"pays":"Sénégal","cat":"main_oeuvre","designation":"Maçon qualifié","unite":"j","min":5000,"moy":7000,"max":10000,"source":"BTP Dakar 2025"},{"pays":"Sénégal","cat":"prix_unitaires","designation":"Béton armé fondations (fourni posé)","unite":"m³","min":80000,"moy":100000,"max":125000,"source":"BTP Dakar 2025"},{"pays":"Mali","cat":"materiaux","designation":"Ciment (sac 50kg)","unite":"sac","min":5000,"moy":5800,"max":7000,"source":"Marché Bamako 2025"},{"pays":"Mali","cat":"materiaux","designation":"Acier HA Ø10 (barre 12m)","unite":"barre","min":6000,"moy":7500,"max":9000,"source":"Quincailleries Bamako"},{"pays":"Mali","cat":"main_oeuvre","designation":"Manœuvre ordinaire","unite":"j","min":2000,"moy":3000,"max":4000,"source":"BTP Bamako 2025"},{"pays":"Mali","cat":"main_oeuvre","designation":"Maçon qualifié","unite":"j","min":4500,"moy":6500,"max":9000,"source":"BTP Bamako 2025"},{"pays":"Burkina Faso","cat":"materiaux","designation":"Ciment CIMAT (sac 50kg)","unite":"sac","min":4500,"moy":5200,"max":6200,"source":"Marché Ouagadougou 2025"},{"pays":"Burkina Faso","cat":"materiaux","designation":"Acier HA Ø10 (barre 12m)","unite":"barre","min":5500,"moy":7000,"max":9000,"source":"Quincailleries Ouaga"},{"pays":"Burkina Faso","cat":"main_oeuvre","designation":"Manœuvre ordinaire","unite":"j","min":2200,"moy":3200,"max":4200,"source":"BTP Ouaga 2025"},{"pays":"Burkina Faso","cat":"main_oeuvre","designation":"Maçon qualifié","unite":"j","min":5000,"moy":7000,"max":10000,"source":"BTP Ouaga 2025"},{"pays":"Togo","cat":"materiaux","designation":"Ciment CIMTOGO (sac 50kg)","unite":"sac","min":4200,"moy":4800,"max":5800,"source":"Marché Lomé 2025"},{"pays":"Togo","cat":"materiaux","designation":"Acier HA Ø10 (barre 12m)","unite":"barre","min":5200,"moy":6500,"max":8000,"source":"Quincailleries Lomé"},{"pays":"Togo","cat":"main_oeuvre","designation":"Manœuvre ordinaire","unite":"j","min":2500,"moy":3500,"max":4800,"source":"BTP Lomé 2025"},{"pays":"Togo","cat":"main_oeuvre","designation":"Maçon qualifié","unite":"j","min":5000,"moy":7000,"max":10000,"source":"BTP Lomé 2025"},{"pays":"Bénin","cat":"materiaux","designation":"Ciment (sac 50kg)","unite":"sac","min":4300,"moy":5000,"max":6000,"source":"Marché Cotonou 2025"},{"pays":"Bénin","cat":"main_oeuvre","designation":"Manœuvre ordinaire","unite":"j","min":2800,"moy":3800,"max":5000,"source":"BTP Cotonou 2025"},{"pays":"Niger","cat":"materiaux","designation":"Ciment SONICHAR (sac 50kg)","unite":"sac","min":5500,"moy":6500,"max":8000,"source":"Marché Niamey 2025"},{"pays":"Niger","cat":"main_oeuvre","designation":"Manœuvre ordinaire","unite":"j","min":2000,"moy":3000,"max":4200,"source":"BTP Niamey 2025"},{"pays":"Cameroun","cat":"materiaux","designation":"Ciment CIMENCAM (sac 50kg)","unite":"sac","min":5000,"moy":6000,"max":7500,"source":"Marché Yaoundé/Douala 2025"},{"pays":"Cameroun","cat":"materiaux","designation":"Acier HA Ø10 (barre 12m)","unite":"barre","min":6500,"moy":8500,"max":11000,"source":"Quincailleries Douala"},{"pays":"Cameroun","cat":"materiaux","designation":"Acier HA Ø12 (barre 12m)","unite":"barre","min":9500,"moy":12500,"max":16000,"source":"Quincailleries Douala"},{"pays":"Cameroun","cat":"main_oeuvre","designation":"Manœuvre ordinaire","unite":"j","min":3500,"moy":5000,"max":7000,"source":"BTP Douala 2025"},{"pays":"Cameroun","cat":"main_oeuvre","designation":"Maçon qualifié","unite":"j","min":7000,"moy":10000,"max":15000,"source":"BTP Douala 2025"},{"pays":"Cameroun","cat":"main_oeuvre","designation":"Conducteur de travaux","unite":"mois","min":300000,"moy":500000,"max":800000,"source":"BTP Cameroun 2025"},{"pays":"Gabon","cat":"materiaux","designation":"Ciment (sac 50kg)","unite":"sac","min":7000,"moy":9000,"max":12000,"source":"Marché Libreville 2025"},{"pays":"Gabon","cat":"materiaux","designation":"Sable (m³)","unite":"m³","min":15000,"moy":22000,"max":32000,"source":"Carrières Libreville"},{"pays":"Gabon","cat":"main_oeuvre","designation":"Manœuvre ordinaire","unite":"j","min":8000,"moy":12000,"max":18000,"source":"BTP Libreville 2025"},{"pays":"Gabon","cat":"main_oeuvre","designation":"Maçon qualifié","unite":"j","min":15000,"moy":22000,"max":35000,"source":"BTP Libreville 2025"},{"pays":"Côte d'Ivoire","cat":"etudes","designation":"Levé topographique (ha)","unite":"ha","min":150000,"moy":250000,"max":450000,"source":"Géomètres CI"},{"pays":"Côte d'Ivoire","cat":"etudes","designation":"Étude géotechnique sondage (u)","unite":"u","min":200000,"moy":350000,"max":600000,"source":"Laboratoires CI"},{"pays":"Côte d'Ivoire","cat":"etudes","designation":"Honoraires architecte (% travaux)","unite":"%","min":5,"moy":8,"max":12,"source":"Ordre Architectes CI"},{"pays":"Côte d'Ivoire","cat":"etudes","designation":"Honoraires BET structure (% travaux)","unite":"%","min":3,"moy":5,"max":8,"source":"Ordre Ingénieurs CI"},{"pays":"Côte d'Ivoire","cat":"etudes","designation":"Contrôle technique (% travaux)","unite":"%","min":1,"moy":2,"max":3,"source":"Organismes CI"},{"pays":"Côte d'Ivoire","cat":"etudes","designation":"Mission OPC (% travaux)","unite":"%","min":2,"moy":3,"max":5,"source":"BET CI"},{"pays":"Côte d'Ivoire","cat":"etudes","designation":"Étude géotechnique G1 (u)","unite":"u","min":500000,"moy":900000,"max":1600000,"source":"Laboratoires CI 2025"},{"pays":"Côte d'Ivoire","cat":"etudes","designation":"Plans architecte permis de construire (fft)","unite":"fft","min":800000,"moy":1800000,"max":4000000,"source":"Architectes CI 2025"},{"pays":"Côte d'Ivoire","cat":"etudes","designation":"Frais branchement SODECI eau (u)","unite":"u","min":150000,"moy":300000,"max":600000,"source":"SODECI CI"},{"pays":"Côte d'Ivoire","cat":"etudes","designation":"Frais branchement CIE électricité (u)","unite":"u","min":200000,"moy":450000,"max":900000,"source":"CIE CI"}];
+
+const FLAGS={"Côte d'Ivoire":"🇨🇮","Sénégal":"🇸🇳","Mali":"🇲🇱","Burkina Faso":"🇧🇫","Guinée":"🇬🇳","Togo":"🇹🇬","Bénin":"🇧🇯","Niger":"🇳🇪","Cameroun":"🇨🇲","Gabon":"🇬🇦"};
+const CLBL={"materiaux":"Matériaux","main_oeuvre":"Main d'œuvre","location":"Location","prix_unitaires":"Prix unitaires","vrd":"VRD","etudes":"Études"};
+function fk(n){if(!n)return'—';if(n>=1000000)return(n/1000000).toFixed(1)+' M';if(n>=1000)return(n/1000).toFixed(0)+' k';return n.toString();}
+function ff(n){return n?n.toLocaleString('fr-FR')+' FCFA':'—';}
+function fm(n){return n>=1000000000?(n/1000000000).toFixed(2)+' Mds':n>=1000000?(n/1000000).toFixed(1)+' M FCFA':n>=1000?(n/1000).toFixed(0)+' k FCFA':n+' FCFA';}
+
+function show(id,btn){
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.bni').forEach(b=>b.classList.remove('active'));
+  document.getElementById('p-'+id).classList.add('active');
+  btn.classList.add('active');
+  document.getElementById('content').scrollTop=0;
+  if(id==='biblio')renderT();
+  if(id==='budget')updB();
+  if(id==='dpgf')buildD();
+  if(id==='coeffs')buildC();
+  if(id==='bilan')calcB();
+}
+
+function renderT(){
+  const q=(document.getElementById('fs').value||'').toLowerCase();
+  const pays=document.getElementById('fp').value;
+  const cat=document.getElementById('fc').value;
+  const f=DB.filter(r=>{
+    if(pays&&r.pays!==pays)return false;
+    if(cat&&r.cat!==cat)return false;
+    if(q&&!r.designation.toLowerCase().includes(q))return false;
+    return true;
+  });
+  document.getElementById('st-tot').textContent=f.length;
+  document.getElementById('tc').textContent=f.length+' résultats';
+  const pl=document.getElementById('price-list');
+  if(!f.length){pl.innerHTML='<div class="nodata">Aucun résultat.</div>';return;}
+  pl.innerHTML=f.slice(0,200).map(r=>`<div class="price-item"><div class="pi-top"><span class="pi-badge bc-${r.cat}">${CLBL[r.cat]||r.cat}</span><span class="pi-name">${r.designation}</span></div><div class="pi-prices"><div class="pi-price"><div class="v pmin">${fk(r.min)}</div><div class="l">Min</div></div><div class="pi-price"><div class="v pmoy">${fk(r.moy)}</div><div class="l">Moy</div></div><div class="pi-price"><div class="v pmax">${fk(r.max)}</div><div class="l">Max</div></div><div class="pi-price"><div class="v" style="color:var(--muted)">${r.unite}</div><div class="l">Unité</div></div></div><div class="pi-meta"><span class="pi-pays">${FLAGS[r.pays]||''} ${r.pays}</span><span class="pi-src">${r.source}</span></div></div>`).join('');
+}
+function resetF(){document.getElementById('fs').value='';document.getElementById('fp').value='';document.getElementById('fc').value='';renderT();}
+
+let SC='opt';
+function setSc(s,el){SC=s;document.querySelectorAll('.sct').forEach(t=>t.classList.remove('active'));el.classList.add('active');updB();}
+const GOR={1:{eco:90000,std:120000,haut:160000},2:{eco:105000,std:140000,haut:185000},3:{eco:125000,std:160000,haut:215000},4:{eco:145000,std:180000,haut:240000}};
+const CESR={eco:32000,std:62000,haut:108000};
+const SCM={opt:0.85,ref:1.0,sec:1.20};
+function updB(){
+  const s=+document.getElementById('bs').value,n=+document.getElementById('bn').value,f=document.getElementById('bf').value,z=+document.getElementById('bz').value,a=+document.getElementById('ba').value,sc=SCM[SC];
+  document.getElementById('bsv').textContent=s+' m²';
+  document.getElementById('ralab').textContent='Provision aléas ('+Math.round(a*100)+'%)';
+  const go=Math.round(GOR[n][f]*s*z*sc),ces=Math.round(CESR[f]*s*z*sc),ic=Math.round((go+ces)*0.05),vrd=Math.round((go+ces)*0.08),trav=go+ces+ic+vrd,etud=Math.round(trav*0.10),alea=Math.round(trav*a),env=trav+etud+alea,tva=Math.round(env*0.18),ttc=env+tva;
+  document.getElementById('rgo').textContent=ff(go);document.getElementById('rces').textContent=ff(ces);document.getElementById('ric').textContent=ff(ic);document.getElementById('rvrd').textContent=ff(vrd);document.getElementById('rtrav').textContent=ff(trav);document.getElementById('retud').textContent=ff(etud);document.getElementById('ralav').textContent=ff(alea);document.getElementById('renv').textContent=ff(env);document.getElementById('rtva').textContent=ff(tva);document.getElementById('rttc').textContent=ff(ttc);
+  document.getElementById('rm2').textContent=Math.round(ttc/s).toLocaleString('fr-FR')+' FCFA/m²';
+}
+
+const LOTS=[{c:'LOT 0',n:'Installation & repli de chantier',items:[{n:'0.1',d:'Installation complète de chantier',u:'ff',pu:500000},{n:'0.2',d:'Clôture chantier tôle H=2m',u:'ml',pu:12000},{n:'0.3',d:'Bureau chantier container',u:'mois',pu:250000},{n:'0.4',d:'Gardiennage jour/nuit',u:'mois',pu:150000},{n:'0.5',d:'Nettoyage fin de chantier',u:'m²',pu:1000}]},{c:'LOT 1',n:'Terrassement général',items:[{n:'1.1',d:'Décapage terre végétale e=20cm',u:'m²',pu:800},{n:'1.2',d:'Fouille pleine masse mécanique',u:'m³',pu:4000},{n:'1.3',d:'Fouille en rigole (manuelle)',u:'m³',pu:5500},{n:'1.4',d:'Remblai apport compacté',u:'m³',pu:7500},{n:'1.5',d:'Évacuation déblais',u:'m³',pu:9000}]},{c:'LOT 2',n:'BA — Fondations',items:[{n:'2.1',d:'Béton de propreté e=5cm',u:'m²',pu:3500},{n:'2.2',d:'BA semelles isolées BA350',u:'m³',pu:140000},{n:'2.3',d:'BA semelles filantes BA350',u:'m³',pu:135000},{n:'2.4',d:'BA longrines BA350',u:'m³',pu:160000}]},{c:'LOT 3',n:'BA — Superstructure',items:[{n:'3.1',d:'BA poteaux BA350',u:'m³',pu:200000},{n:'3.2',d:'BA poutres BA350',u:'m³',pu:190000},{n:'3.3',d:'BA dalle pleine BA350',u:'m³',pu:175000},{n:'3.4',d:'Plancher corps creux 16+4',u:'m²',pu:35000},{n:'3.5',d:'Plancher corps creux 20+5',u:'m²',pu:42000}]},{c:'LOT 4',n:'Maçonnerie & cloisonnement',items:[{n:'4.1',d:'Maçonnerie agglos creux 15 posé',u:'m²',pu:9000},{n:'4.2',d:'Maçonnerie agglos creux 20 posé',u:'m²',pu:12000},{n:'4.3',d:'Cloisons plaques de plâtre BA13',u:'m²',pu:17000}]},{c:'LOT 5',n:'Couverture & étanchéité',items:[{n:'5.1',d:'Charpente bois Framire fermette',u:'m²',pu:28000},{n:'5.2',d:'Couverture tôle bac acier',u:'m²',pu:9000},{n:'5.3',d:'Étanchéité bicouche APP terrasse',u:'m²',pu:14000}]},{c:'LOT 6',n:'Enduits & revêtements',items:[{n:'6.1',d:'Enduit ciment intérieur',u:'m²',pu:3500},{n:'6.2',d:'Enduit ciment extérieur',u:'m²',pu:4500},{n:'6.3',d:'Carrelage grès 40×40 (fourni posé)',u:'m²',pu:26000},{n:'6.4',d:'Faïence murale (fourni posé)',u:'m²',pu:26000},{n:'6.5',d:'Peinture acrylique intérieure',u:'m²',pu:4000},{n:'6.6',d:'Peinture acrylique façade',u:'m²',pu:5500}]},{c:'LOT 7',n:'Menuiseries & ferronneries',items:[{n:'7.1',d:'Porte intérieure isoplane',u:'u',pu:115000},{n:'7.2',d:'Porte extérieure bois',u:'u',pu:240000},{n:'7.3',d:'Fenêtre alu coulissante',u:'u',pu:230000},{n:'7.4',d:'Baie vitrée alu',u:'u',pu:680000},{n:'7.5',d:'Portail métallique 2 vantaux 4m',u:'u',pu:550000}]},{c:'LOT 8',n:'Plomberie — Sanitaires',items:[{n:'8.1',d:'WC suspendu complet',u:'u',pu:130000},{n:'8.2',d:'Lavabo robinetterie',u:'u',pu:90000},{n:'8.3',d:'Douche complète',u:'u',pu:200000},{n:'8.4',d:'Fosse septique 3m³ BA',u:'u',pu:550000}]},{c:'LOT 9',n:'Électricité — Courants forts',items:[{n:'9.1',d:'Point lumineux encastré complet',u:'u',pu:28000},{n:'9.2',d:'Prise de courant encastrée 2P+T',u:'u',pu:16000},{n:'9.3',d:'Tableau électrique résidentiel',u:'u',pu:200000}]},{c:'LOT 10',n:'VRD — Aménagements extérieurs',items:[{n:'10.1',d:'Dallage extérieur béton',u:'m²',pu:24000},{n:'10.2',d:'Caniveau béton 40×40cm',u:'ml',pu:30000},{n:'10.3',d:'Regard de visite béton 80×80cm',u:'u',pu:200000},{n:'10.4',d:'Branchement AEP particulier',u:'u',pu:280000},{n:'10.5',d:'Branchement électrique BT',u:'u',pu:380000}]}];
+let dbuilt=false;
+function buildD(){
+  if(dbuilt)return;dbuilt=true;
+  let html='';
+  LOTS.forEach(lot=>{
+    html+=`<div class="lot-hdr"><span>${lot.c} — ${lot.n}</span><span id="ls-${lot.c.replace(/\s/g,'')}">0 FCFA</span></div>`;
+    lot.items.forEach(it=>{
+      const id=it.n.replace('.','_');
+      html+=`<div class="dpgf-item"><div class="di-name">${it.d}</div><div class="di-row"><div class="di-pu">Unité: <b>${it.u}</b> · PU: <b>${it.pu.toLocaleString('fr-FR')} FCFA</b></div><input type="number" class="di-inp" min="0" step="0.5" placeholder="Qté" id="q${id}" onchange="calcD()"><div class="di-mt" id="m${id}">—</div></div></div>`;
+    });
+  });
+  document.getElementById('dc').innerHTML=html;
+}
+function calcD(){
+  let grand=0;
+  LOTS.forEach(lot=>{
+    let sub=0;
+    lot.items.forEach(it=>{
+      const id=it.n.replace('.','_'),q=+(document.getElementById('q'+id)||{}).value||0,mt=Math.round(q*it.pu);
+      sub+=mt;
+      const mel=document.getElementById('m'+id);
+      if(mel)mel.textContent=mt?mt.toLocaleString('fr-FR')+' FCFA':'—';
+    });
+    grand+=sub;
+    const sel=document.getElementById('ls-'+lot.c.replace(/\s/g,''));
+    if(sel)sel.textContent=sub.toLocaleString('fr-FR')+' FCFA';
+  });
+  document.getElementById('dgt').textContent=grand.toLocaleString('fr-FR')+' FCFA';
+}
+function resetD(){document.querySelectorAll('#dc input').forEach(i=>i.value='');calcD();}
+
+function buildC(){
+  const zones=[{z:'Grand Abidjan',ex:'Abidjan, Anyama, Bingerville',c:'1,00',bg:'#D1FAE5',tc:'#065f46'},{z:'Intérieur proche',ex:'Aboisso, Dabou, Grand-Bassam',c:'1,08',bg:'#FEF3C7',tc:'#92400e'},{z:'Intérieur CI',ex:'Yamoussoukro, Bouaké, San-Pédro',c:'1,15',bg:'#FEF3C7',tc:'#92400e'},{z:'Zone éloignée',ex:'Korhogo, Man, Odienné',c:'1,25',bg:'#FEE2E2',tc:'#991b1b'},{z:'Zone enclavée',ex:"Sites très difficiles d'accès",c:'1,40',bg:'#FEE2E2',tc:'#991b1b'}];
+  document.getElementById('zt').innerHTML=zones.map(z=>`<div class="zrow"><div><div style="font-weight:600;font-size:13px">${z.z}</div><div style="font-size:11px;color:var(--muted)">${z.ex}</div></div><span class="zbadge" style="background:${z.bg};color:${z.tc}">×${z.c}</span></div>`).join('');
+  const ratios=[{t:'Villa R+0 — Économiques',v:'150 000 – 180 000'},{t:'Villa R+0 — Standard',v:'190 000 – 230 000'},{t:'Villa R+0 — Haut standing',v:'270 000 – 340 000'},{t:'Villa R+1 — Standard',v:'220 000 – 270 000'},{t:'Immeuble R+3 — Standard',v:'270 000 – 330 000'},{t:'Bureaux / Commerce',v:'260 000 – 320 000'},{t:'Entrepôt industriel',v:'110 000 – 140 000'},{t:'École / Dispensaire',v:'220 000 – 270 000'}];
+  document.getElementById('rt').innerHTML=ratios.map(r=>`<div class="zrow"><div style="font-size:12px">${r.t}</div><div style="font-size:12px;font-weight:700;color:var(--navy)">${r.v} FCFA/m²</div></div>`).join('');
+  const inf=[{m:'Ciment',t:'↑ +7%/an'},{m:'Acier HA',t:'↑↑ +10%/an'},{m:'Agrégats',t:'↑ +5%/an'},{m:"Main d'œuvre qualifiée",t:'↑ +8%/an'},{m:'Carrelage / Faïence',t:'↑ +9%/an'},{m:'Location engins',t:'↑↑ +12%/an'}];
+  document.getElementById('it').innerHTML=inf.map(i=>`<div class="zrow"><div style="font-size:12px;font-weight:500">${i.m}</div><span style="font-size:12px;font-weight:700;background:#FEF3C7;padding:3px 10px;border-radius:99px">${i.t}</span></div>`).join('');
+  const decomp=[{p:'Gros œuvre (structure)',v:'55 – 65%'},{p:"Corps d'état secondaires",v:'25 – 35%'},{p:'Installation chantier',v:'3 – 6%'},{p:'VRD & extérieurs',v:'5 – 10%'},{p:'Études & honoraires',v:'10 – 15%'},{p:'Aléas & imprévus',v:'5 – 15%'},{p:'TVA (CI)',v:'18%'}];
+  document.getElementById('dt').innerHTML=decomp.map(d=>`<div class="zrow"><div style="font-size:12px">${d.p}</div><div style="font-size:13px;font-weight:700;color:var(--navy)">${d.v}</div></div>`).join('');
+}
+
+function v(id){return(document.getElementById(id)||{}).value||'0';}
+function calcB(){
+  const un=+v('pun')||1,sh=+v('psh')||1,dur=+v('pdur')||12,ter=+v('pter')||0,notp=+v('pnot')/100||0.08,vib=+v('pvib')||0,cht=+v('pcht')||0,tvac=+v('ptvc')/100||0.18,dop=+v('pdo')/100||0.015,gfap=+v('pgfa')/100||0.01,honp=+v('phon')/100||0.08,ctp=+v('pct')/100||0.015,prmp=+v('pprm')/100||0.02,br=+v('pbr')||0,tx=+v('ptx')/100||0.10,fp=+v('pfp')/100||0.60,comp=+v('pcom')/100||0.05,mkt=+v('pmkt')||0,mrg=+document.getElementById('pmrg').value/100||0.12;
+  document.getElementById('pmrgv').textContent=Math.round(+document.getElementById('pmrg').value)+'%';
+  const fonc=Math.round(ter*(1+notp)+vib),ctot=Math.round(cht*(1+tvac))+Math.round(cht*dop)+Math.round(cht*gfap),ann=Math.round(cht*honp)+Math.round(cht*ctp)+Math.round(cht*prmp)+br,base=fonc+ctot+ann,ffin=Math.round(base*fp*0.5*(tx*(dur/12))),ch0=base+ffin,denom=1-mrg-comp,ca=denom>0?Math.round((ch0+mkt)/denom):0,comt=Math.round(ca*comp),mabd=Math.round(ca*mrg),tch=ch0+comt+mkt,mp=ca>0?(mabd/ca*100).toFixed(1):0,rat=ca>0?(tch/ca*100).toFixed(1):0,pm2=Math.round(ca/sh),pu2=Math.round(ca/un);
+  ['brfonc','brcon','brann','brfin','brcom','brtot','brca','brma','brpm2','brpu','brca2','brma2'].forEach(id=>document.getElementById(id)&&(document.getElementById(id).textContent='—'));
+  document.getElementById('brfonc').textContent=fm(fonc);document.getElementById('brcon').textContent=fm(ctot);document.getElementById('brann').textContent=fm(ann);document.getElementById('brfin').textContent=fm(ffin);document.getElementById('brcom').textContent=fm(comt+mkt);document.getElementById('brtot').textContent=fm(tch);document.getElementById('brca').textContent=fm(ca);document.getElementById('brma').textContent=fm(mabd);document.getElementById('brmp').textContent=mp+'%';document.getElementById('brratio').textContent=rat+'%';document.getElementById('brpm2').textContent=pm2.toLocaleString('fr-FR');document.getElementById('brpu').textContent=fm(pu2);document.getElementById('brca2').textContent=fm(ca);document.getElementById('brma2').textContent=fm(mabd);
+  const mn=+mp,verd=document.getElementById('brverd');
+  verd.style.background=mn>=10?'#D1FAE5':mn>=7?'#FEF3C7':'#FEE2E2';verd.style.color=mn>=10?'#065f46':mn>=7?'#92400e':'#991b1b';
+  document.getElementById('brvtxt').textContent=mn>=10?'Opération rentable — marge confortable':mn>=7?'Marge limite — surveiller les coûts':'Opération risquée — revoir les paramètres';
+  document.getElementById('brvico').textContent=mn>=10?'✅':mn>=7?'⚠️':'🔴';
+}
+function importAPS(){
+  const s=+document.getElementById('bs').value||200,n=+document.getElementById('bn').value||1,f=document.getElementById('bf').value||'std',z=+document.getElementById('bz').value||1.00,sc=SCM[SC]||1.0,go=Math.round(GOR[n][f]*s*z*sc),ces=Math.round(CESR[f]*s*z*sc);
+  document.getElementById('pcht').value=go+ces;document.getElementById('psh').value=Math.round(s*0.87);
+  document.getElementById('bwarn').style.display='block';document.getElementById('bsnote').style.display='block';document.getElementById('bsv2').textContent=s;calcB();
+}
+// App init happens after PIN unlock
+</script>
+</body>
+</html>
